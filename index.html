@@ -1,1 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Safe Password Generator</title>
+<style>
+  body {
+    font-family: 'Poppins', sans-serif;
+    background: linear-gradient(135deg, #6a11cb, #2575fc);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    margin: 0;
+  }
 
+  .card {
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(15px);
+    border-radius: 20px;
+    padding: 40px 50px;
+    text-align: center;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+    min-width: 350px;
+  }
+
+  h1 {
+    color: #fff;
+    margin-bottom: 25px;
+    font-size: 2em;
+    letter-spacing: 1px;
+  }
+
+  #passwordBox {
+    font-size: 24px;
+    letter-spacing: 2px;
+    margin: 20px 0;
+    padding: 15px;
+    border: 2px solid rgba(255,255,255,0.6);
+    border-radius: 10px;
+    background: rgba(255,255,255,0.1);
+    color: #fff;
+    transition: all 0.3s ease;
+    min-width: 300px;
+    user-select: none;
+  }
+
+  #strengthBar {
+    width: 100%;
+    height: 12px;
+    border-radius: 6px;
+    margin-bottom: 10px;
+    background: rgba(255,255,255,0.2);
+    overflow: hidden;
+  }
+
+  #strengthFill {
+    height: 100%;
+    width: 0%;
+    transition: width 0.3s ease;
+  }
+
+  #strengthText {
+    margin-bottom: 15px;
+    color: #fff;
+    font-weight: 600;
+  }
+
+  button {
+    margin: 10px 5px;
+    padding: 12px 25px;
+    font-size: 16px;
+    font-weight: 600;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    color: #fff;
+    background: linear-gradient(135deg, #ff416c, #ff4b2b);
+  }
+
+  button:hover {
+    transform: scale(1.05);
+    box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+  }
+
+  button:active {
+    transform: scale(0.95);
+  }
+
+  label {
+    color: #fff;
+    display: block;
+    margin: 10px 0 5px 0;
+  }
+
+  input[type="range"] {
+    width: 80%;
+    margin-bottom: 15px;
+  }
+
+  .options {
+    margin-bottom: 15px;
+    text-align: left;
+  }
+
+  .options input {
+    margin-right: 8px;
+  }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>Safe Password Generator</h1>
+  <div id="passwordBox">Click Generate</div>
+
+  <div id="strengthBar">
+    <div id="strengthFill"></div>
+  </div>
+  <div id="strengthText">Password Strength: -</div>
+
+  <label for="lengthSlider">Password Length: <span id="lengthValue">12</span></label>
+  <input type="range" id="lengthSlider" min="4" max="19" value="12">
+
+  <div class="options">
+    <label><input type="checkbox" id="uppercase" checked> Include Uppercase</label>
+    <label><input type="checkbox" id="lowercase" checked> Include Lowercase</label>
+    <label><input type="checkbox" id="numbers" checked> Include Numbers</label>
+    <label><input type="checkbox" id="symbols" checked> Include Symbols</label>
+  </div>
+
+  <button id="generateBtn">Generate</button>
+  <button id="copyBtn">Copy</button>
+  <button id="saveBtn">Save Password</button>
+</div>
+
+<script>
+let passwordBox = document.getElementById('passwordBox');
+let generateBtn = document.getElementById('generateBtn');
+let copyBtn = document.getElementById('copyBtn');
+let saveBtn = document.getElementById('saveBtn');
+let lengthSlider = document.getElementById('lengthSlider');
+let lengthValue = document.getElementById('lengthValue');
+let uppercase = document.getElementById('uppercase');
+let lowercase = document.getElementById('lowercase');
+let numbers = document.getElementById('numbers');
+let symbols = document.getElementById('symbols');
+let strengthFill = document.getElementById('strengthFill');
+let strengthText = document.getElementById('strengthText');
+
+let savedCount = 1;
+let currentPassword = "";
+
+// Update length display
+lengthSlider.oninput = () => lengthValue.textContent = lengthSlider.value;
+
+// Function to generate password
+function generatePassword(length){
+  length = Math.min(length, 19);
+  let chars = '';
+  if(uppercase.checked) chars += "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  if(lowercase.checked) chars += "abcdefghijklmnopqrstuvwxyz";
+  if(numbers.checked) chars += "0123456789";
+  if(symbols.checked) chars += "!@#$%^&*()_+-=[]{}|;:',.<>?/~`";
+
+  if(chars.length === 0) return 'Select at least 1 option!';
+
+  let password = "";
+  for(let i=0; i<length; i++){
+    password += chars.charAt(Math.floor(Math.random()*chars.length));
+  }
+  return password;
+}
+
+// Animate letters while generating
+function animatePassword(){
+  let animLength = 15;
+  let finalPassword = generatePassword(lengthSlider.value);
+  currentPassword = finalPassword;
+  saveBtn.disabled = false;
+  let temp = '';
+  let i = 0;
+  let interval = setInterval(() => {
+    temp = '';
+    for(let j=0;j<finalPassword.length;j++){
+      temp += String.fromCharCode(33 + Math.floor(Math.random()*94));
+    }
+    passwordBox.textContent = temp;
+    i++;
+    if(i>10){
+      clearInterval(interval);
+      passwordBox.textContent = finalPassword;
+      updateStrength(finalPassword);
+    }
+  }, animLength);
+}
+
+// Copy password
+copyBtn.onclick = () => {
+  if(!currentPassword) return alert("Generate a password first!");
+  navigator.clipboard.writeText(currentPassword);
+  alert('Copied!');
+}
+
+// Save password as txt
+saveBtn.onclick = () => {
+  if(!currentPassword) return alert("Generate a password first!");
+  let blob = new Blob([currentPassword], {type: "text/plain"});
+  let link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `Password-${savedCount}.txt`;
+  savedCount++;
+  link.click();
+  URL.revokeObjectURL(link.href);
+}
+
+// Password strength checker
+function updateStrength(password){
+  let score = 0;
+  if(password.length >= 8) score += 2;
+  if(password.length >= 12) score += 2;
+  if(/[A-Z]/.test(password)) score += 1;
+  if(/[a-z]/.test(password)) score += 1;
+  if(/[0-9]/.test(password)) score += 1;
+  if(/[^A-Za-z0-9]/.test(password)) score += 2;
+
+  if(score>9) score=9;
+  let strengthPercent = (score/9)*100;
+  strengthFill.style.width = strengthPercent + '%';
+
+  if(score <= 3){
+    strengthFill.style.background = 'red';
+    strengthText.textContent = 'Password Strength: Not Recommended';
+  } else if(score <= 6){
+    strengthFill.style.background = 'orange';
+    strengthText.textContent = 'Password Strength: Medium';
+  } else {
+    strengthFill.style.background = 'limegreen';
+    strengthText.textContent = 'Password Strength: Recommended';
+  }
+}
+
+// Generate button
+generateBtn.onclick = animatePassword;
+
+// Automatically generate first password on page load
+window.onload = animatePassword;
+</script>
+</body>
+</html>
