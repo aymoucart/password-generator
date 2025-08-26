@@ -108,7 +108,6 @@
   .options input {
     margin-right: 8px;
   }
-
 </style>
 </head>
 <body>
@@ -132,7 +131,7 @@
     <label><input type="checkbox" id="symbols" checked> Include Symbols</label>
   </div>
 
-  <button id="generateBtn">Regenerate</button>
+  <button id="generateBtn">Generate</button>
   <button id="copyBtn">Copy</button>
   <button id="saveBtn">Save Password</button>
 </div>
@@ -152,10 +151,10 @@ let strengthFill = document.getElementById('strengthFill');
 let strengthText = document.getElementById('strengthText');
 
 let savedCount = 1;
+let currentPassword = "";
 
-lengthSlider.oninput = ()=>{
-  lengthValue.textContent = lengthSlider.value;
-}
+// Update length display
+lengthSlider.oninput = () => lengthValue.textContent = lengthSlider.value;
 
 // Function to generate password
 function generatePassword(length){
@@ -166,10 +165,10 @@ function generatePassword(length){
   if(numbers.checked) chars += "0123456789";
   if(symbols.checked) chars += "!@#$%^&*()_+-=[]{}|;:',.<>?/~`";
 
-  if(chars.length===0) return 'Select at least 1 option!';
+  if(chars.length === 0) return 'Select at least 1 option!';
 
   let password = "";
-  for(let i=0;i<length;i++){
+  for(let i=0; i<length; i++){
     password += chars.charAt(Math.floor(Math.random()*chars.length));
   }
   return password;
@@ -179,9 +178,11 @@ function generatePassword(length){
 function animatePassword(){
   let animLength = 15;
   let finalPassword = generatePassword(lengthSlider.value);
+  currentPassword = finalPassword;
+  saveBtn.disabled = false;
   let temp = '';
-  let i=0;
-  let interval = setInterval(()=>{
+  let i = 0;
+  let interval = setInterval(() => {
     temp = '';
     for(let j=0;j<finalPassword.length;j++){
       temp += String.fromCharCode(33 + Math.floor(Math.random()*94));
@@ -197,20 +198,22 @@ function animatePassword(){
 }
 
 // Copy password
-copyBtn.onclick = ()=>{
-  navigator.clipboard.writeText(passwordBox.textContent);
+copyBtn.onclick = () => {
+  if(!currentPassword) return alert("Generate a password first!");
+  navigator.clipboard.writeText(currentPassword);
   alert('Copied!');
 }
 
 // Save password as txt
-saveBtn.onclick = ()=>{
-  let password = passwordBox.textContent;
-  let blob = new Blob([password], {type: "text/plain"});
+saveBtn.onclick = () => {
+  if(!currentPassword) return alert("Generate a password first!");
+  let blob = new Blob([currentPassword], {type: "text/plain"});
   let link = document.createElement("a");
   link.href = URL.createObjectURL(blob);
-  link.download = `Password:${savedCount}.txt`;
+  link.download = `Password-${savedCount}.txt`;
   savedCount++;
   link.click();
+  URL.revokeObjectURL(link.href);
 }
 
 // Password strength checker
@@ -223,9 +226,7 @@ function updateStrength(password){
   if(/[0-9]/.test(password)) score += 1;
   if(/[^A-Za-z0-9]/.test(password)) score += 2;
 
-  // Limit max 9
   if(score>9) score=9;
-
   let strengthPercent = (score/9)*100;
   strengthFill.style.width = strengthPercent + '%';
 
@@ -244,6 +245,8 @@ function updateStrength(password){
 // Generate button
 generateBtn.onclick = animatePassword;
 
+// Automatically generate first password on page load
+window.onload = animatePassword;
 </script>
 </body>
 </html>
